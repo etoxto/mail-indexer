@@ -46,8 +46,9 @@ public class ElasticsearchIndexConfig {
                 return;
             }
             if (headResponse.statusCode() != 404) {
-                throw new IllegalStateException("Unexpected status %d when checking index %s".formatted(
-                        headResponse.statusCode(), INDEX_NAME));
+                LOGGER.warn("Elasticsearch responded with unexpected status {} when checking index {}",
+                        headResponse.statusCode(), INDEX_NAME);
+                return;
             }
             String payload = """
                     {
@@ -69,15 +70,16 @@ public class ElasticsearchIndexConfig {
                     .build();
             HttpResponse<String> createResponse = httpClient.send(create, HttpResponse.BodyHandlers.ofString());
             if (createResponse.statusCode() >= 300) {
-                throw new IllegalStateException("Failed to create Elasticsearch index %s. Status: %d, Response: %s"
-                        .formatted(INDEX_NAME, createResponse.statusCode(), createResponse.body()));
+                LOGGER.warn("Failed to create Elasticsearch index {}. Status: {}, Response: {}",
+                        INDEX_NAME, createResponse.statusCode(), createResponse.body());
+                return;
             }
             LOGGER.info("Created Elasticsearch index {}", INDEX_NAME);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("Failed to communicate with Elasticsearch", ex);
+            LOGGER.warn("Interrupted while communicating with Elasticsearch, continuing without index verification");
         } catch (IOException ex) {
-            throw new IllegalStateException("Failed to communicate with Elasticsearch", ex);
+            LOGGER.warn("Cannot reach Elasticsearch to verify/create index {}: {}", INDEX_NAME, ex.getMessage());
         }
     }
 }
